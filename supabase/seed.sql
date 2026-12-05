@@ -1,0 +1,3 @@
+-- Demo admin (сначала создать через Supabase Auth UI пользователя admin@demo.local,
+-- затем выполнить):
+-- update public.users set role='admin' where email='admin@demo.local';
