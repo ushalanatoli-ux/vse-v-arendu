@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CATEGORIES } from '@/lib/categories';
 
 type Me = { email: string; isAdmin: boolean } | null;
@@ -9,6 +10,10 @@ type Me = { email: string; isAdmin: boolean } | null;
 export default function Header() {
   const [user, setUser] = useState<Me>(null);
   const [loaded, setLoaded] = useState(false);
+  
+  // Состояния для поиска
+  const router = useRouter();
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me', { cache: 'no-store' })
@@ -18,6 +23,14 @@ export default function Header() {
       .finally(() => setLoaded(true));
   }, []);
 
+  // Обработчик отправки поиска
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    }
+  };
+
   return (
     <header className="bg-white border-b border-slate-200">
       {/* Верхняя строка: Логотип, Поиск, Авторизация */}
@@ -26,14 +39,23 @@ export default function Header() {
           аренда<span className="text-slate-800">.by</span>
         </Link>
 
-        <div className="flex-1 max-w-2xl relative">
+        {/* Оборачиваем поиск в форму */}
+        <form onSubmit={handleSearch} className="flex-1 max-w-2xl relative">
           <input 
             type="text" 
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск в каталоге. Например, 'перфоратор'" 
             className="w-full bg-slate-100 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand/30 text-sm"
           />
-          <span className="absolute right-3 top-2.5 text-slate-400">🔍</span>
-        </div>
+          <button 
+            type="submit" 
+            className="absolute right-3 top-2.5 text-slate-400 hover:text-brand transition"
+            title="Найти"
+          >
+            🔍
+          </button>
+        </form>
 
         <div className="flex items-center gap-4 text-sm font-medium">
           {loaded && (
