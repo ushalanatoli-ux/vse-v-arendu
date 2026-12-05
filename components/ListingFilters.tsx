@@ -1,38 +1,65 @@
 'use client';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { CITIES } from '@/lib/cities';
+import { getSubcategories } from '@/lib/categories';
+import type { Category } from '@/types/db';
 
-export default function ListingFilters() {
+export default function ListingFilters({ category }: { category: Category }) {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
+  const subcats = getSubcategories(category);
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
     if (value) next.set(key, value); else next.delete(key);
-    router.push('?' + next.toString());
+    router.push(pathname + '?' + next.toString());
   }
 
   return (
-    <form className="card p-4 mb-6 grid grid-cols-1 md:grid-cols-5 gap-3">
-      <select
-        className="input"
-        value={params.get('city') ?? ''}
-        onChange={e => update('city', e.target.value)}
-      >
-        <option value="">Все города</option>
-        {CITIES.map(c => <option key={c.key} value={c.key}>{c.title}</option>)}
-      </select>
-      <input className="input" type="number" placeholder="Цена от" defaultValue={params.get('min') ?? ''}
-        onBlur={e => update('min', e.target.value)} />
-      <input className="input" type="number" placeholder="Цена до" defaultValue={params.get('max') ?? ''}
-        onBlur={e => update('max', e.target.value)} />
-      <select className="input" value={params.get('delivery') ?? ''} onChange={e => update('delivery', e.target.value)}>
-        <option value="">Доставка</option>
-        <option value="yes">Есть</option>
-        <option value="no">Нет</option>
-      </select>
-      <button type="button" className="btn-secondary"
-        onClick={() => router.push(window.location.pathname)}>Сбросить</button>
-    </form>
+    <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-6 sticky top-4">
+      <h3 className="font-bold text-lg border-b pb-2">Фильтры</h3>
+
+      {/* Подкатегория */}
+      <div>
+        <label className="label mb-2">Вид</label>
+        <select className="input" value={params.get('subcategory') ?? ''} onChange={e => update('subcategory', e.target.value)}>
+          <option value="">Все виды</option>
+          {subcats.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+
+      {/* Город */}
+      <div>
+        <label className="label mb-2">Город</label>
+        <select className="input" value={params.get('city') ?? ''} onChange={e => update('city', e.target.value)}>
+          <option value="">Все города</option>
+          {CITIES.map(c => <option key={c.key} value={c.key}>{c.title}</option>)}
+        </select>
+      </div>
+
+      {/* Цена */}
+      <div>
+        <label className="label mb-2">Цена за сутки (BYN)</label>
+        <div className="flex gap-2">
+          <input className="input" type="number" placeholder="От" defaultValue={params.get('min') ?? ''} onBlur={e => update('min', e.target.value)} />
+          <input className="input" type="number" placeholder="До" defaultValue={params.get('max') ?? ''} onBlur={e => update('max', e.target.value)} />
+        </div>
+      </div>
+
+      {/* Доставка */}
+      <div>
+        <label className="label mb-2">Доставка</label>
+        <select className="input" value={params.get('delivery') ?? ''} onChange={e => update('delivery', e.target.value)}>
+          <option value="">Неважно</option>
+          <option value="yes">Есть доставка</option>
+          <option value="no">Только самовывоз</option>
+        </select>
+      </div>
+
+      <button type="button" className="btn-secondary w-full" onClick={() => router.push(pathname)}>
+        Сбросить фильтры
+      </button>
+    </div>
   );
 }

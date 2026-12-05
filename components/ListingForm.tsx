@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoUploader, { type MediaItem } from './PhotoUploader';
-import { CATEGORIES } from '@/lib/categories';
+import { CATEGORIES, getSubcategories } from '@/lib/categories';
 import { CITIES } from '@/lib/cities';
+import type { Category } from '@/types/db';
 
 interface Props {
   mode: 'create' | 'edit';
@@ -17,6 +18,10 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
   const [media, setMedia] = useState<MediaItem[]>(initialMedia ?? []);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  
+  // Отслеживаем выбранную категорию, чтобы менять список подкатегорий
+  const [category, setCategory] = useState<Category>(initial?.category ?? 'instrument');
+  const subcats = getSubcategories(category);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,8 +33,8 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
     const fd = new FormData(e.currentTarget);
     const payload = {
       title: fd.get('title'),
-      category: fd.get('category'),
-      subcategory: fd.get('subcategory') || '',
+      category: category,
+      subcategory: fd.get('subcategory'),
       city: fd.get('city'),
       price_per_day: Number(fd.get('price_per_day')),
       price_week: fd.get('price_week') ? Number(fd.get('price_week')) : null,
@@ -59,16 +64,32 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div><label className="label">Название *</label>
           <input name="title" required defaultValue={initial?.title} className="input" /></div>
+          
         <div><label className="label">Категория *</label>
-          <select name="category" required defaultValue={initial?.category ?? 'instrument'} className="input">
+          <select 
+            name="category" 
+            required 
+            value={category} 
+            onChange={e => setCategory(e.target.value as Category)} 
+            className="input"
+          >
             {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.title}</option>)}
-          </select></div>
-        <div><label className="label">Подкатегория</label>
-          <input name="subcategory" defaultValue={initial?.subcategory ?? ''} className="input" /></div>
+          </select>
+        </div>
+        
+        <div><label className="label">Подкатегория (Вид) *</label>
+          <select name="subcategory" required defaultValue={initial?.subcategory ?? ''} className="input">
+            <option value="" disabled>Выберите вид...</option>
+            {subcats.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        
         <div><label className="label">Город *</label>
           <select name="city" required defaultValue={initial?.city ?? 'minsk'} className="input">
             {CITIES.map(c => <option key={c.key} value={c.key}>{c.title}</option>)}
-          </select></div>
+          </select>
+        </div>
+        
         <div><label className="label">Цена / сутки (BYN) *</label>
           <input name="price_per_day" required type="number" step="0.01" defaultValue={initial?.price_per_day} className="input" /></div>
         <div><label className="label">Цена / неделя</label>
@@ -78,6 +99,7 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
         <div><label className="label">Залог (0 = без залога)</label>
           <input name="deposit" type="number" step="0.01" defaultValue={initial?.deposit ?? ''} className="input" /></div>
       </div>
+      
       <div><label className="label">Описание *</label>
         <textarea name="description" required rows={5} defaultValue={initial?.description} className="input" /></div>
       <div><label className="label">Комплектация</label>
@@ -88,6 +110,7 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
         <input type="checkbox" name="delivery_available" defaultChecked={initial?.delivery_available} id="del" />
         <label htmlFor="del" className="text-sm">Доставка доступна</label>
       </div>
+      
       {mode === 'edit' && (
         <div><label className="label">Статус</label>
           <select name="status" defaultValue={initial?.status ?? 'active'} className="input">
@@ -96,10 +119,12 @@ export default function ListingForm({ mode, listingId, initial, initialMedia }: 
             <option value="archived">В архиве</option>
           </select></div>
       )}
+      
       <div>
         <label className="label">Фото (3–10) и видео (опционально)</label>
         <PhotoUploader initial={initialMedia} onChange={setMedia} />
       </div>
+      
       {error && <div className="text-red-600 text-sm">{error}</div>}
       <button className="btn-primary" disabled={saving}>
         {saving ? 'Сохранение...' : (mode === 'create' ? 'Создать карточку' : 'Сохранить')}

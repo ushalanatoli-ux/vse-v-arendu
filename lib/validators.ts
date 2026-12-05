@@ -23,7 +23,7 @@ export const reviewSchema = z.object({
 export const listingSchema = z.object({
   title: z.string().min(3).max(150),
   category: z.enum(['instrument', 'stroytehnika', 'oborudovanie']),
-  subcategory: z.string().max(80).optional().or(z.literal('')),
+  subcategory: z.string().min(1, 'Выберите подкатегорию'),
   city: z.enum(['minsk', 'brest']),
   price_per_day: z.coerce.number().min(0),
   price_week: z.coerce.number().min(0).optional().nullable(),
